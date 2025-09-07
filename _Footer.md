@@ -1,1 +1,2 @@
 [Workflows - Описание глобальных Workflows](https://github.com/jenesei-software/.github.wiki.git)
+[Usage private package - Использование приватных пакетов](https://github.com/jenesei-software/.github/wiki/Usage-private-package)
