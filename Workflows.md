@@ -1,6 +1,6 @@
-## Описание глобальных Workflows
+# Описание глобальных Workflows
 
-### Deploy Node ([deploy-node.yml](../.github/workflows/deploy-node.yml))
+## Deploy Node ([deploy-node.yml](../.github/workflows/deploy-node.yml))
 
 - Автоматическая сборка фронтенд-проекта.
 - Выполняет клонирование репозитория, установку зависимостей, сборку проекта для текущей ветки и деплой в отдельную ветку (`build_<branch>`).
@@ -71,7 +71,7 @@
 
 ---
 
-### Deploy Library ([deploy-library.yml](../.github/workflows/deploy-library.yml))
+## Deploy Library ([deploy-library.yml](../.github/workflows/deploy-library.yml))
 
 - Публикация npm-библиотеки в выбранный реестр: GitHub Packages, npm или оба сразу.
 - Выполняет автоматический bump версии, пушит теги и коммиты, проверяет наличие версии в реестрах и публикует пакет только если версия ещё не опубликована.
