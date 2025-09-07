@@ -1,0 +1,1 @@
+[Workflows - Описание глобальных Workflows](https://github.com/jenesei-software/.github.wiki.git)
