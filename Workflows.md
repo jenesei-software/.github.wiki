@@ -2,7 +2,7 @@
 
 ## Deploy Node ([deploy-node.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/deploy-node.yml))
 
-- Автоматическая сборка фронтенд-проекта.
+- Автоматическая сборка node-проекта.
 - Выполняет клонирование репозитория, установку зависимостей, сборку проекта для текущей ветки и деплой в отдельную ветку (`build_<branch>`).
 - Выбор `npm`, `yarn`, `bun`, `pnpm`, по умолчанию `npm`.
 - Поддерживает автоматическое обновление версии (major, minor, patch) и работу с приватными пакетами GitHub Packages.
