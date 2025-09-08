@@ -91,7 +91,7 @@
           default: "build"
           type: string
         env_property:
-          description: "Environment property to set version in .env file, e.g., VITE_APP_VERSION"
+          description: "Environment property"
           required: false
           default: "VITE_APP_VERSION"
           type: string
