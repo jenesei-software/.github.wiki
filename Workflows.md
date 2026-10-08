@@ -1,40 +1,30 @@
 # Описание глобальных Workflows
 
+Общая схема: одна ветка `main`, одна версия в `package.json`, релиз = GitHub Release с тегом `v<version>`.
+
+Версия только растёт. Ни суффикса имени ветки, ни счётчика сборки — версия остаётся валидным semver.
+
+Приложения в пайплайне **не собираются**: сборкой каждого окружения занимается платформа деплоя, у которой свои переменные. Библиотеки собираются в пайплайне, потому что реестру нужен артефакт.
+
+## Setup Version ([setup-version.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/setup-version.yml))
+
+Общий шаг, который вызывают оба деплоя:
+
+1. ставит зависимости выбранным package manager;
+2. запускает `check_command`, если скрипт с таким именем есть в `package.json` (иначе предупреждение и продолжение);
+3. генерирует `CHANGELOG.md` через `conventional-changelog-cli` с пресетом `changelog_preset`;
+4. считает новую версию от версии в `package.json` по `version_type` и коммитит её вместе с changelog;
+5. публикует GitHub Release на теге `v<version>`.
+
+Если тег уже существует, workflow падает до любых изменений в репозитории.
+
+`version_type`: `major`, `minor`, `patch` или `none`. `none` переиспользует текущую версию — этим перезаливают сломанный релиз.
+
+`explicit_version` перекрывает `version_type`, когда нужно задать конкретную версию, например первый релиз после перехода на новую схему.
+
 ## Deploy Node ([deploy-node.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/deploy-node.yml))
 
-- Собирает node-проект и деплоит результат в отдельную ветку `build_<branch>`.
-- Считает новую версию через `setup-version.yml`, обновляет `package.json` и `.env`, создает version commit и тег `v<version>`.
-- Сборка выполняется через `setup-build.yml` и загружается обратно как artifact.
-- Команду сборки можно передать через `build_command`. Если она пустая, используется `build:<branch>`.
-- Поддерживает `npm`, `yarn`, `bun`, `pnpm`; по умолчанию используется `npm`.
-- Через `build_runner` можно выбрать runner для сборки.
-- Через `add_lfs` можно включить настройку Git LFS перед деплоем.
-- Через `run_changelog` можно включить генерацию `CHANGELOG.md` перед version commit.
-
-### Changelog
-
-Если `run_changelog: true`, workflow вызывает `setup-changelog.yml`.
-
-`setup-changelog.yml`:
-
-- проверяет наличие `scripts.changelog` в `package.json`;
-- устанавливает зависимости выбранным package manager;
-- при необходимости ставит `conventional-changelog-cli` глобально;
-- запускает `npm/yarn/bun/pnpm run changelog`;
-- передает `CHANGELOG.md` в deploy job через artifact;
-- добавляет `CHANGELOG.md` в version commit, если файл был создан или изменен.
-
-Пример script:
-
-```json
-{
-  "scripts": {
-    "changelog": "conventional-changelog -p eslint -i CHANGELOG.md -s -r 0"
-  }
-}
-```
-
-### Пример использования
+Для приложений. Только версия и релиз, без сборки.
 
 ```yml
 name: deploy-node
@@ -42,16 +32,6 @@ name: deploy-node
 on:
   workflow_dispatch:
     inputs:
-      build_folder:
-        description: "Build output folder"
-        required: false
-        default: "build"
-        type: string
-      env_property:
-        description: "Environment property"
-        required: false
-        default: "VITE_APP_VERSION"
-        type: string
       version_type:
         description: "Version bump"
         required: false
@@ -62,6 +42,10 @@ on:
           - major
           - minor
           - patch
+      explicit_version:
+        description: "Explicit version, overrides version_type"
+        required: false
+        type: string
       package_manager:
         description: "Package manager"
         required: false
@@ -72,75 +56,39 @@ on:
           - yarn
           - bun
           - pnpm
-      build_command:
-        description: "Build command"
+      check_command:
+        description: "Check command, empty skips checks"
         required: false
-        default: ""
+        default: "check"
         type: string
-      build_runner:
-        description: "Build runner"
+      changelog_preset:
+        description: "conventional-changelog preset, empty disables changelog"
         required: false
-        default: "ubuntu-latest"
+        default: "angular"
         type: string
-      add_branch_name:
-        description: "Add branch name"
-        required: false
-        type: boolean
-        default: true
-      add_build_number:
-        description: "Add build number"
-        required: false
-        type: boolean
-        default: true
-      add_lfs:
-        description: "Setup Git LFS"
-        required: false
-        type: boolean
-        default: false
-      run_changelog:
-        description: "Run changelog"
-        required: false
-        type: boolean
-        default: false
 
 jobs:
-  call-publisher:
+  release:
     uses: jenesei-software/.github/.github/workflows/deploy-node.yml@main
     with:
-      build_folder: ${{ inputs.build_folder }}
-      env_property: ${{ inputs.env_property }}
       version_type: ${{ inputs.version_type }}
+      explicit_version: ${{ inputs.explicit_version }}
       package_manager: ${{ inputs.package_manager }}
-      build_command: ${{ inputs.build_command }}
-      build_runner: ${{ inputs.build_runner }}
-      add_branch_name: ${{ inputs.add_branch_name }}
-      add_build_number: ${{ inputs.add_build_number }}
-      add_lfs: ${{ inputs.add_lfs }}
-      run_changelog: ${{ inputs.run_changelog }}
+      check_command: ${{ inputs.check_command }}
+      changelog_preset: ${{ inputs.changelog_preset }}
     secrets:
       ACCESS_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
 
----
-
 ## Deploy Library ([deploy-library.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/deploy-library.yml))
 
-- Собирает npm-библиотеку и публикует ее в GitHub Packages, npm или оба реестра сразу.
-- Считает новую версию через `setup-version.yml`, обновляет `package.json` и `.env`, создает version commit и тег `v<version>`.
-- Перед публикацией проверяет, есть ли такая версия в выбранных реестрах.
-- Публикует пакет только если версия еще не опубликована.
-- Сборка выполняется через `setup-build.yml` и загружается обратно как artifact.
-- Команду сборки можно передать через `build_command`. Если она пустая, используется `build:<branch>`.
-- Поддерживает `npm`, `yarn`, `bun`, `pnpm`; по умолчанию используется `npm`.
-- Через `run_changelog` можно включить генерацию `CHANGELOG.md` перед version commit.
+Для библиотек. Версия, сборка, публикация, релиз.
 
-### Changelog
+1. `setup-version` — версия, changelog, релиз;
+2. `setup-build` — сборка, артефакт загружается через `artifact-build`;
+3. `publish` — скачивает артефакт и публикует пакет в GitHub Packages, npm или оба реестра, предварительно проверяя, не вышла ли такая версия раньше.
 
-Для библиотек используется тот же `setup-changelog.yml`, что и для node-деплоя.
-
-Если `run_changelog: true` и в `package.json` есть `scripts.changelog`, workflow сгенерирует `CHANGELOG.md`, скачает его в publish job и добавит в version commit перед созданием тега.
-
-### Пример использования
+Если `NPM_TOKEN` пустой, публикация в npmjs.org пропускается с предупреждением, GitHub Packages при этом работает.
 
 ```yml
 name: deploy-library
@@ -148,20 +96,10 @@ name: deploy-library
 on:
   workflow_dispatch:
     inputs:
-      build_folder:
-        description: "Build output folder"
-        required: false
-        default: "build"
-        type: string
-      env_property:
-        description: "Environment property"
-        required: false
-        default: "VITE_APP_VERSION"
-        type: string
       registry_type:
         description: "Registry type"
-        required: true
-        default: "github"
+        required: false
+        default: "all"
         type: choice
         options:
           - npm
@@ -169,7 +107,7 @@ on:
           - all
       version_type:
         description: "Version bump"
-        required: true
+        required: false
         default: "patch"
         type: choice
         options:
@@ -177,6 +115,10 @@ on:
           - minor
           - patch
           - none
+      explicit_version:
+        description: "Explicit version, overrides version_type"
+        required: false
+        type: string
       package_manager:
         description: "Package manager"
         required: false
@@ -187,29 +129,54 @@ on:
           - yarn
           - bun
           - pnpm
+      build_folder:
+        description: "Build output folder shipped in the package"
+        required: false
+        default: "build"
+        type: string
       build_command:
-        description: "Build command"
+        description: "Build command, defaults to build"
         required: false
         default: ""
         type: string
-      run_changelog:
-        description: "Run changelog"
+      check_command:
+        description: "Check command, empty skips checks"
         required: false
-        type: boolean
-        default: false
+        default: "check"
+        type: string
+      changelog_preset:
+        description: "conventional-changelog preset, empty disables changelog"
+        required: false
+        default: "angular"
+        type: string
 
 jobs:
-  call-publisher:
+  release:
     uses: jenesei-software/.github/.github/workflows/deploy-library.yml@main
     with:
-      build_folder: ${{ inputs.build_folder }}
-      env_property: ${{ inputs.env_property }}
-      registry_type: ${{ inputs.registry_type }}
       version_type: ${{ inputs.version_type }}
+      explicit_version: ${{ inputs.explicit_version }}
       package_manager: ${{ inputs.package_manager }}
+      registry_type: ${{ inputs.registry_type }}
+      build_folder: ${{ inputs.build_folder }}
       build_command: ${{ inputs.build_command }}
-      run_changelog: ${{ inputs.run_changelog }}
+      check_command: ${{ inputs.check_command }}
+      changelog_preset: ${{ inputs.changelog_preset }}
     secrets:
       NPM_TOKEN: ${{ secrets.NPM_CYRILSTRONE_TOKEN }}
       ACCESS_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
+
+## Setup Build ([setup-build.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/setup-build.yml))
+
+Используется только `deploy-library`. Ставит зависимости, выполняет `build_command` (либо `build`, если он пуст) и загружает папку `build_folder` как artifact `artifact-build`.
+
+## Проверки перед релизом
+
+Каждый репозиторий публикует один и тот же скрипт:
+
+```json
+"check": "biome check src && tsc --noEmit"
+```
+
+Если скрипта нет, workflow пропустит шаг с предупреждением — так репозиторий подключается к пайплайну добавлением одной строки.
