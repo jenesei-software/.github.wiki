@@ -1,4 +1,4 @@
-# Описание глобальных Workflows
+﻿# Описание глобальных Workflows
 
 Общая схема: одна ветка `main`, одна версия в `package.json`, релиз = GitHub Release с тегом `v<version>`.
 
@@ -6,7 +6,7 @@
 
 Приложения в пайплайне **не собираются**: сборкой каждого окружения занимается платформа деплоя, у которой свои переменные. Библиотеки собираются в пайплайне, потому что реестру нужен артефакт.
 
-## Setup Version ([setup-version.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/setup-version.yml))
+## Setup Release ([setup-release.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/setup-release.yml))
 
 Общий шаг, который вызывают оба деплоя:
 
@@ -22,12 +22,12 @@
 
 `explicit_version` перекрывает `version_type`, когда нужно задать конкретную версию, например первый релиз после перехода на новую схему.
 
-## Deploy Node ([deploy-node.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/deploy-node.yml))
+## Release App ([release-app.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/release-app.yml))
 
 Для приложений. Только версия и релиз, без сборки.
 
 ```yml
-name: deploy-node
+name: release-app
 
 on:
   workflow_dispatch:
@@ -69,7 +69,7 @@ on:
 
 jobs:
   release:
-    uses: jenesei-software/.github/.github/workflows/deploy-node.yml@main
+    uses: jenesei-software/.github/.github/workflows/release-app.yml@main
     with:
       version_type: ${{ inputs.version_type }}
       explicit_version: ${{ inputs.explicit_version }}
@@ -80,18 +80,18 @@ jobs:
       ACCESS_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-## Deploy Library ([deploy-library.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/deploy-library.yml))
+## Release Library ([release-library.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/release-library.yml))
 
 Для библиотек. Версия, сборка, публикация, релиз.
 
-1. `setup-version` — версия, changelog, релиз;
+1. `setup-release` — версия, changelog, релиз;
 2. `setup-build` — сборка, артефакт загружается через `artifact-build`;
 3. `publish` — скачивает артефакт и публикует пакет в GitHub Packages, npm или оба реестра, предварительно проверяя, не вышла ли такая версия раньше.
 
 Если `NPM_TOKEN` пустой, публикация в npmjs.org пропускается с предупреждением, GitHub Packages при этом работает.
 
 ```yml
-name: deploy-library
+name: release-library
 
 on:
   workflow_dispatch:
@@ -152,7 +152,7 @@ on:
 
 jobs:
   release:
-    uses: jenesei-software/.github/.github/workflows/deploy-library.yml@main
+    uses: jenesei-software/.github/.github/workflows/release-library.yml@main
     with:
       version_type: ${{ inputs.version_type }}
       explicit_version: ${{ inputs.explicit_version }}
@@ -169,7 +169,7 @@ jobs:
 
 ## Setup Build ([setup-build.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/setup-build.yml))
 
-Используется только `deploy-library`. Ставит зависимости, выполняет `build_command` (либо `build`, если он пуст) и загружает папку `build_folder` как artifact `artifact-build`.
+Используется только `release-library`. Ставит зависимости, выполняет `build_command` (либо `build`, если он пуст) и загружает папку `build_folder` как artifact `artifact-build`.
 
 ## Проверки перед релизом
 
@@ -180,3 +180,23 @@ jobs:
 ```
 
 Если скрипта нет, workflow пропустит шаг с предупреждением — так репозиторий подключается к пайплайну добавлением одной строки.
+
+Важно: если workflow объявляет блок `permissions:`, все неперечисленные права обнуляются. Поэтому к `contents: write` обязательно добавляется `packages: read`, иначе `npm ci` перестаёт читать зависимости с GitHub Packages и падает с `403 Permission installation not allowed to Read organization package`.
+
+## Deploy Storybook ([deploy-storybook.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/deploy-storybook.yml))
+
+Живёт не в `.github`, а в самом репозитории: Storybook публикуется через GitHub Pages, а не через общий пайплайн.
+
+Триггер — публикация релиза:
+
+```yml
+on:
+  release:
+    types: [published]
+```
+
+Нужны права `pages: write` и `id-token: write`, окружение `github-pages`. Артефакт берётся из `build-storybook`, а не `storybook-static`.
+
+Отдельной ветки `storybook` больше нет. В `main` Storybook собирает `release-library` общим шагом, а на Pages выкладывает этот workflow.
+
+Ручная настройка в репозитории, которую нельзя сделать через API: Settings → Pages → Source должен быть переключён с `legacy` на `GitHub Actions`. До этого переключения задеплоенная документация останется на старом адресе.

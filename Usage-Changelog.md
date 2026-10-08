@@ -1,11 +1,11 @@
-# Использование Changelog
+﻿# Использование Changelog
 
 `CHANGELOG.md` генерируется в пайплайне, отдельного скрипта в `package.json` для этого не нужно.
 
 ## Как это работает
 
 1. Коммиты пишутся в формате Conventional Commits (см. [Usage-Commitizen](Usage-Commitizen)).
-2. Workflow `deploy-node` или `deploy-library` перед созданием тега запускает `conventional-changelog-cli` и добавляет `CHANGELOG.md` в version commit.
+2. Workflow `release-app` или `release-library` перед созданием тега запускает `conventional-changelog-cli` и добавляет `CHANGELOG.md` в version commit.
 3. Тот же файл попадает в тело GitHub Release.
 
 ## Пресет
