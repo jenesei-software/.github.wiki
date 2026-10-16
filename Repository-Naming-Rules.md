@@ -81,7 +81,7 @@
 Формат: `[scope]-scripts` для наборов скриптов и `jenesei-[project-name]-assets` для ассетов.
 
 **Примеры:**
-- `server-scripts`
+- `ubuntu-scripts`
 - `windows-scripts`
 - `jenesei-id-assets`
 
