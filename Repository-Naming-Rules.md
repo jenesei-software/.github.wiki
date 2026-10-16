@@ -18,8 +18,14 @@
 - `type` может быть: `project`, `library`  
 - `tech` может быть: `react`, `typescript`, и другие.
 
+Для шаблонов проектов на одной технологии вариант рендеринга выносится в суффикс:
+
+Формат: `jenesei-template-project-[tech]-[render]`  
+- `render` может быть: `spa` (клиентский рендеринг, статика), `ssr` (серверный рендеринг).
+
 **Примеры:**
-- `jenesei-template-project-react`
+- `jenesei-template-project-react-spa`
+- `jenesei-template-project-react-ssr`
 - `jenesei-template-library-ui-react`
 - `jenesei-template-library-functional`
 
