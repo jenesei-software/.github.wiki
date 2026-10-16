@@ -90,3 +90,11 @@
 ## 📁 Имя локальной папки
 
 Папка локального чекаута совпадает с именем репозитория на GitHub. При расхождении переименовывается папка, а не репозиторий: имя репозитория зашито в ссылки, бейджи и identity расширений Visual Studio Marketplace.
+
+---
+
+## ⚠️ Осознанные исключения
+
+* **VS Code extension.** `name` в `package.json` — это identity расширения в Marketplace (`jenesei-software.<name>`), а не имя репозитория: `vscode-nvm-manager` → `nvm-manager`, `vscode-project-manager-hub` → `project-manager-hub`. После первой публикации менять его нельзя, иначе расширение теряет историю и обновления. Репозитории при этом названы по формату `vscode-[tool-name]`.
+* **Шаблоны.** В `jenesei-template-library-*` имя пакета — плейсхолдер `@jenesei-software/library-name`, в `jenesei-template-vscode-extension` — `extension-template`. Заголовок README у шаблонов тоже плейсхолдер (`# library-name`), его заменяют при создании библиотеки.
+* **Заголовок README.** У заголовка H1 приоритет — читаемое имя продукта: `Jenesei ID - authorization service`, `Jenesei Template for React Project`. Требование «совпадать с именем репозитория» относится к папке, remote и упоминаниям внутри README, а не к H1.
