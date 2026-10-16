@@ -14,13 +14,18 @@
 2. запускает `check_command`, если скрипт с таким именем есть в `package.json` (иначе предупреждение и продолжение);
 3. генерирует `CHANGELOG.md` через `conventional-changelog-cli` с пресетом `changelog_preset`;
 4. считает новую версию от версии в `package.json` по `version_type` и коммитит её вместе с changelog;
-5. публикует GitHub Release на теге `v<version>`.
+5. перезаписывает блок `## 🚀 ACTUAL VERSIONS` в `README.md` на вышедший тег;
+6. публикует GitHub Release на теге `v<version>`.
 
 Если тег уже существует, workflow падает до любых изменений в репозитории.
+
+Базовый Node — `24.x`, у каждого репозитория та же версия в `.nvmrc`.
 
 `version_type`: `major`, `minor`, `patch` или `none`. `none` переиспользует текущую версию — этим перезаливают сломанный релиз.
 
 `explicit_version` перекрывает `version_type`, когда нужно задать конкретную версию, например первый релиз после перехода на новую схему.
+
+`github_packages_scope` направляет scope `@jenesei-software` в GitHub Packages вместо npmjs.org. Включайте `"true"` в любом репозитории, который ставит пакеты `@jenesei-software/*`.
 
 ## Release App ([release-app.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/release-app.yml))
 
@@ -66,6 +71,11 @@ on:
         required: false
         default: "angular"
         type: string
+      github_packages_scope:
+        description: "Route the @jenesei-software scope to GitHub Packages"
+        required: false
+        default: "false"
+        type: string
 
 jobs:
   release:
@@ -76,6 +86,7 @@ jobs:
       package_manager: ${{ inputs.package_manager }}
       check_command: ${{ inputs.check_command }}
       changelog_preset: ${{ inputs.changelog_preset }}
+      github_packages_scope: ${{ inputs.github_packages_scope }}
     secrets:
       ACCESS_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
@@ -149,6 +160,11 @@ on:
         required: false
         default: "angular"
         type: string
+      github_packages_scope:
+        description: "Route the @jenesei-software scope to GitHub Packages"
+        required: false
+        default: "false"
+        type: string
 
 jobs:
   release:
@@ -162,6 +178,7 @@ jobs:
       build_command: ${{ inputs.build_command }}
       check_command: ${{ inputs.check_command }}
       changelog_preset: ${{ inputs.changelog_preset }}
+      github_packages_scope: ${{ inputs.github_packages_scope }}
     secrets:
       NPM_TOKEN: ${{ secrets.NPM_CYRILSTRONE_TOKEN }}
       ACCESS_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -176,8 +193,10 @@ jobs:
 Каждый репозиторий публикует один и тот же скрипт:
 
 ```json
-"check": "biome check src && tsc --noEmit"
+"check": "biome check src && tsc -p tsconfig.json"
 ```
+
+Точный набор путей и флаг `tsc` (`-p tsconfig.json`, `-p tsconfig.build.json` или `--noEmit`) может отличаться: workflow важно только то, что скрипт называется `check` и завершается с нулевым кодом.
 
 Если скрипта нет, workflow пропустит шаг с предупреждением — так репозиторий подключается к пайплайну добавлением одной строки.
 

@@ -79,3 +79,15 @@ git cz
 ```
 feat(auth): add login with Google
 ```
+
+---
+
+## 🔗 Коммит с номером задачи
+
+Если в имени ветки есть ID задачи проекта (например, `feature/FW-1568-cookie-consent`), он используется как scope:
+
+```
+feat(FW-1568): implement cookie consent
+```
+
+Тип остаётся обычным (`feat`, `fix`, `docs`, ...), ID берётся из имени ветки и не придумывается. Если ID в ветке нет, используется обычный scope: `feat(auth): add login with Google`.

@@ -54,3 +54,39 @@
 **Пример:**
 - `jenesei-mail-nest`
 - `jenesei-br-back`
+
+---
+
+## 🧩 **VS Code extension**
+
+Формат: `vscode-[tool-name]`
+
+**Примеры:**
+- `vscode-nvm-manager`
+- `vscode-project-manager-hub`
+
+---
+
+## 🖥 **Desktop и утилиты**
+
+Формат: `[product-name]`, когда платформа в имени не нужна.
+
+**Пример:**
+- `gearhub`
+
+---
+
+## 📜 **Скрипты и ассеты**
+
+Формат: `[scope]-scripts` для наборов скриптов и `jenesei-[project-name]-assets` для ассетов.
+
+**Примеры:**
+- `server-scripts`
+- `windows-scripts`
+- `jenesei-id-assets`
+
+---
+
+## 📁 Имя локальной папки
+
+Папка локального чекаута совпадает с именем репозитория на GitHub. При расхождении переименовывается папка, а не репозиторий: имя репозитория зашито в ссылки, бейджи и identity расширений Visual Studio Marketplace.
