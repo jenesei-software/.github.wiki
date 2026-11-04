@@ -14,7 +14,7 @@
 2. запускает `check_command`, если скрипт с таким именем есть в `package.json` (иначе предупреждение и продолжение);
 3. генерирует `CHANGELOG.md` через `conventional-changelog-cli` с пресетом `changelog_preset`;
 4. считает новую версию от версии в `package.json` по `version_type` и коммитит её вместе с changelog;
-5. перезаписывает блок `## 🚀 ACTUAL VERSIONS` в `README.md` на вышедший тег;
+5. при `update_readme_versions: "true"` перезаписывает блок `## 🚀 ACTUAL VERSIONS` в `README.md` на вышедший тег;
 6. публикует GitHub Release на теге `v<version>`.
 
 Если тег уже существует, workflow падает до любых изменений в репозитории.
@@ -26,6 +26,8 @@
 `explicit_version` перекрывает `version_type`, когда нужно задать конкретную версию, например первый релиз после перехода на новую схему.
 
 `github_packages_scope` направляет scope `@jenesei-software` в GitHub Packages вместо npmjs.org. Включайте `"true"` в любом репозитории, который ставит пакеты `@jenesei-software/*`.
+
+`update_readme_versions` включает перезапись блока `## 🚀 ACTUAL VERSIONS` в `README.md`. По умолчанию `"false"`: тег уже есть в GitHub Release и в `package.json`, а шаблоны не должны начинаться с блока-заглушки. Включайте `"true"` только в репозитории, где версия в README действительно нужна.
 
 ## Release App ([release-app.yml](https://github.com/jenesei-software/.github/blob/main/.github/workflows/release-app.yml))
 
